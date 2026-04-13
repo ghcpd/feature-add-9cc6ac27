@@ -47,7 +47,7 @@ def linecol(doc, pos, tab_size=1):
     if lineno == 1:
         line_start = 0
     else:
-        line_start = doc.rindex('\n', 0, pos)
+        line_start = doc.rindex('\n', 0, pos) + 1
     if tab_size > 1:
         # Count columns with tab expansion
         col = 0
