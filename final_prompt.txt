@@ -1,0 +1,62 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant code and tests, and implement the smallest correct patch.
+
+## Repository
+- Repo: simplejson/simplejson
+- Local repo: /tmp/bugbash_feature-add-9cc6ac27_claude-sonnet-4.6_b6p68904/repo  (read & edit files here)
+- Docker container: bugbash-d644dabf  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Column numbers wrong in error messages for multi-line JSON
+
+Hi, I just updated simplejson and I'm seeing incorrect column numbers when I try to parse invalid multi-line JSON. This was working fine before the update.
+
+For example, I have a JSON config file that looks roughly like:
+```
+{}
+extra stuff
+more stuff
+```
+
+When I call `loads()` on it, the error says something like "line 2 column 2" — but the extra content starts right at the beginning of line 2, so it should say "column 1". Similarly, the end position is reported as column 3 on line 3 when it should be column 2.
+
+Basically it seems like every column number on any line after the first line is off by one (too high). Errors on the very first line of the document seem fine. It's only when the error is on line 2 or later.
+
+I tested with a couple of different multi-line inputs and the pattern is consistent — always +1 on the column for any line that isn't the first. For instance, if I have an error at position 9 characters into line 2, it reports column 10 instead of column 9.
+
+I'm using Python 3.11 on Linux, installed simplejson via pip. Not sure if this is related to some encoding or character counting change? Maybe something changed with how newlines are handled in position tracking?
+
+This is breaking my error reporting tooling that relies on the `.colno` and `.endcolno` attributes of the exception to highlight the error position in the source file. Everything is shifted by one character to the right on any line past the first.
+
+## Setup (if needed)
+```bash
+docker exec bugbash-d644dabf bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-add-9cc6ac27_claude-sonnet-4.6_b6p68904/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-d644dabf bash -c "cd /repo && python3 -m pytest simplejson/tests/test_errors.py::TestErrors::test_decode_error -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the local repo at /tmp/bugbash_feature-add-9cc6ac27_claude-sonnet-4.6_b6p68904/repo.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Write a Verification Test**: Write a small focused test that reproduces the bug.
+   - The test should FAIL on the current code and PASS after your fix.
+   - Run the test to confirm it fails.
+4. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-add-9cc6ac27_claude-sonnet-4.6_b6p68904/repo.
+5. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-d644dabf bash -c "cd /repo && python3 -m pytest simplejson/tests/test_errors.py::TestErrors::test_decode_error -xvs"
+6. **Iterate** until all tests pass.
+7. **Remove Your Verification Test**: Revert ALL test changes.
+   Use `git checkout -- <test_file>` in /tmp/bugbash_feature-add-9cc6ac27_claude-sonnet-4.6_b6p68904/repo to revert each test file.
+8. **Final Patch**: Run `cd /tmp/bugbash_feature-add-9cc6ac27_claude-sonnet-4.6_b6p68904/repo && git diff` to output the final patch
+   (bug fix only, no test additions).
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- The verification test is for development only — remove it before the final patch.
+- Ensure ALL existing tests still pass.
